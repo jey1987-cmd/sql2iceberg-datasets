@@ -1,7 +1,10 @@
-﻿CLAUDE.md
+CLAUDE.md
+.env
 .venv/
 __pycache__/
+*.pyc
 *.egg-info/
 dist/
-.env
-
+out/
+.pytest_cache/
+.ruff_cache/
