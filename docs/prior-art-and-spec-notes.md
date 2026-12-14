@@ -29,3 +29,6 @@ Written 2026-12-13. Facts below come from the sources cited or from the library 
 
 ## Repo split decision (pending user confirmation)
 This repo: `local` and `kaggle` adapters. HF adapter deferred. Kaggle adapter can use `kagglehub` anonymously for public datasets (verified above), so it can be live-tested without credentials if a public corpus dataset existed; none exists yet, so tests use a local fixture.
+
+## Addendum 2026-12-14
+Pinned: `kagglehub==1.0.3`, `huggingface_hub` 2.7.0 (installed; version to be pinned after the live HF check). Croissant details and the Croissant Baker comparison are in the sibling repo `sql2iceberg-croissant/docs/prior-art-and-spec-notes.md`. Decisions (2026-12-14): HF adapter included (fixture tests plus one optional `live` test at a pinned commit, anonymous); Kaggle adapter tested with a local fixture only, and its live check (unrelated public dataset) only proves anonymous download works.
