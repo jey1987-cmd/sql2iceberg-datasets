@@ -32,3 +32,9 @@ This repo: `local` and `kaggle` adapters. HF adapter deferred. Kaggle adapter ca
 
 ## Addendum 2026-12-14
 Pinned: `kagglehub==1.0.3`, `huggingface_hub` 2.7.0 (installed; version to be pinned after the live HF check). Croissant details and the Croissant Baker comparison are in the sibling repo `sql2iceberg-croissant/docs/prior-art-and-spec-notes.md`. Decisions (2026-12-14): HF adapter included (fixture tests plus one optional `live` test at a pinned commit, anonymous); Kaggle adapter tested with a local fixture only, and its live check (unrelated public dataset) only proves anonymous download works.
+
+## Addendum 2026-12-14 (Phase 2): verified in the installed libraries
+- huggingface_hub 2.7.0: `token=False` sends no token and looks none up (`huggingface_hub/utils/_headers.py`, `get_token_to_send`). `snapshot_download(repo_id, repo_type="dataset", revision=<sha>, local_dir=..., token=False)` and `HfApi().dataset_info(repo_id, revision=..., token=False).sha` are the calls used. Anonymous pinned download passed the live check on `llamafactory/tiny-supervised-dataset` at `2ff06c75e01ae4195ed34fe77606e15902ea0b0d` (the Hub prints a warning that unauthenticated requests have lower rate limits).
+- kagglehub 1.0.3: `dataset_download(handle, path=None, *, force_download=False, output_dir=None)`; handle `owner/name/versions/N`; the returned cache path ends in `versions/N`. Anonymous download of `uciml/iris/versions/2` passed the live check with an empty home folder and no Kaggle variables.
+- sql2iceberg 0.2.6 corpus tests cannot take a corpus path (`corpus_lib.CORPUS` is fixed to its own folder): see `requests-for-sql2iceberg.md`.
+- Corpus at 0.2.6: 64 cases (42 snowflake, 11 postgres, 11 oracle), 51 pass and 13 strict xfail (12 PostgreSQL/Oracle plus 1 Snowflake).
