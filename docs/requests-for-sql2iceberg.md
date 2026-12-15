@@ -1,6 +1,6 @@
 # Requests for sql2iceberg
 
-Nothing here has been applied. The sql2iceberg repository was not modified; this is a request for its owner to consider.
+Status: the owner approved this change. It is applied on a local branch `corpus-dir-env` of the sql2iceberg checkout (not pushed, not released). `corpus-test --sql2iceberg <checkout>` uses it.
 
 ## 1. Let the corpus tests read a corpus from another folder (needed for `corpus-test` to run them)
 
@@ -24,4 +24,4 @@ With the variable unset nothing changes. With it set, the existing tests would u
 
 **What `corpus-test` does until then.** Offline checks only: `format_version`, row counts and row-content checksums, the four files of each case folder, `case.yaml` consistency (all source dialects, strict xfail needs a reason) and a fresh DuckDB run of every `oracle.sql` against `expected.csv`. It says on every run that the Spark tests were not run.
 
-I have not tested the change, because that would mean editing sql2iceberg.
+Tested on the branch: with the variable unset the corpus tests behave as before (256 passed, 6 xfailed, Spark tests skipped, Windows, no pyspark); with it pointing at a copy that has one case removed they see 63 cases instead of 64. The Spark tests have not been run with it.

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -13,10 +15,11 @@ from corpus_datasets.fetch import FetchError, get_adapter
 
 SPARK_NOTE = (
     "note: sql2iceberg's own corpus tests (converted SQL and generated PySpark on Spark) are NOT run: they can only "
-    "read the corpus inside the sql2iceberg checkout. See docs/requests-for-sql2iceberg.md for the one-line change "
-    "that would allow it. Everything above ran offline."
+    "read the corpus inside the sql2iceberg checkout. Pass --sql2iceberg <checkout> to run them (needs a sql2iceberg "
+    "with SQL2ICEBERG_CORPUS_DIR support, see docs/requests-for-sql2iceberg.md). Everything above ran offline."
 )
 MAX_LINES = 40
+ENV_VAR = "SQL2ICEBERG_CORPUS_DIR"
 
 
 def _print_report(report: Report) -> None:
@@ -81,7 +84,34 @@ def _test_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="corpus-test", description="Verify a corpus folder (offline checks only).")
     p.add_argument("dir", type=Path, help="a corpus root, a sql2iceberg checkout, or a corpus-fetch --dest folder")
     p.add_argument("--skip-oracle", action="store_true")
+    p.add_argument(
+        "--sql2iceberg",
+        type=Path,
+        metavar="CHECKOUT",
+        help=f"also run that sql2iceberg checkout's own corpus tests (pytest tests/corpus) against this corpus, via {ENV_VAR}; "
+        "needs a sql2iceberg whose tests/corpus/tools/corpus_lib.py reads that variable",
+    )
     return p
+
+
+def _run_sql2iceberg_tests(checkout: Path, root: Path) -> int | None:
+    """Run sql2iceberg's corpus tests on ``root``. Returns pytest's exit code, or None if they cannot run."""
+    lib = checkout / "tests" / "corpus" / "tools" / "corpus_lib.py"
+    if not lib.is_file() or ENV_VAR not in lib.read_text(encoding="utf-8"):
+        print(
+            f"error: {checkout} does not support {ENV_VAR} (tests/corpus/tools/corpus_lib.py); "
+            "see docs/requests-for-sql2iceberg.md",
+            file=sys.stderr,
+        )
+        return None
+    env = dict(os.environ, **{ENV_VAR: str(root)})
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(checkout / "src"), env.get("PYTHONPATH")]))
+    cmd = [sys.executable, "-m", "pytest", "tests/corpus", "-q", "-rs", "-p", "no:cacheprovider"]
+    print(f"running sql2iceberg's corpus tests on {root}")
+    done = subprocess.run(cmd, cwd=checkout, env=env, capture_output=True, text=True, check=False)  # noqa: S603
+    lines = (done.stdout + done.stderr).strip().splitlines()
+    print("\n".join(lines[-MAX_LINES:]))
+    return done.returncode
 
 
 def main_test(argv: list[str] | None = None) -> int:
@@ -98,5 +128,14 @@ def main_test(argv: list[str] | None = None) -> int:
         return 2
     report = verify_corpus(root, run_oracle=not args.skip_oracle)
     _print_report(report)
-    print(SPARK_NOTE)
-    return 0 if report.ok else 1
+    if args.sql2iceberg is None:
+        print(SPARK_NOTE)
+        return 0 if report.ok else 1
+    if not report.ok:
+        print("sql2iceberg's tests were not run because verification failed.")
+        return 1
+    code = _run_sql2iceberg_tests(args.sql2iceberg, root)
+    if code is None:
+        return 2
+    print("note: tests reported as skipped above (for example Spark ones without pyspark, Java or the Iceberg jar) did not run.")
+    return 0 if code == 0 else 1

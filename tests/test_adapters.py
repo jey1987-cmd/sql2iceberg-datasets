@@ -183,3 +183,33 @@ def test_corpus_test_on_a_plain_corpus_folder_prints_the_spark_note(corpus, caps
 
 def test_auth_error_helper_is_what_the_fakes_raise():
     assert AuthError(401).response.status_code == 401
+
+
+# ---------------------------------------------------------------- --sql2iceberg
+def _fake_checkout(tmp_path, *, supports_env, test_body="assert True"):
+    """A stand-in for a sql2iceberg checkout: only the files corpus-test looks at plus one pytest file."""
+    tools = tmp_path / "co" / "tests" / "corpus" / "tools"
+    tools.mkdir(parents=True)
+    (tools / "corpus_lib.py").write_text('import os\nX = os.environ.get("SQL2ICEBERG_CORPUS_DIR")\n' if supports_env else "X = 1\n")
+    (tmp_path / "co" / "tests" / "corpus" / "test_fake.py").write_text(f"import os\n\ndef test_it():\n    {test_body}\n")
+    return tmp_path / "co"
+
+
+def test_corpus_test_runs_the_checkouts_tests_on_the_corpus(corpus, tmp_path, capsys):
+    body = "assert os.environ['SQL2ICEBERG_CORPUS_DIR'].replace('\\\\', '/').endswith('/corpus')"
+    co = _fake_checkout(tmp_path, supports_env=True, test_body=body)
+    assert main_test([str(corpus), "--sql2iceberg", str(co)]) == 0
+    out = capsys.readouterr().out
+    assert "1 passed" in out and "NOT run" not in out
+
+
+def test_corpus_test_reports_a_failing_checkout_test(corpus, tmp_path, capsys):
+    co = _fake_checkout(tmp_path, supports_env=True, test_body="assert False")
+    assert main_test([str(corpus), "--sql2iceberg", str(co)]) == 1
+    assert "1 failed" in capsys.readouterr().out
+
+
+def test_corpus_test_refuses_a_checkout_without_the_env_variable(corpus, tmp_path, capsys):
+    co = _fake_checkout(tmp_path, supports_env=False)
+    assert main_test([str(corpus), "--sql2iceberg", str(co)]) == 2
+    assert "SQL2ICEBERG_CORPUS_DIR" in capsys.readouterr().err

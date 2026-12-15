@@ -13,7 +13,7 @@ pip install -e ".[oracle,kaggle,hf]"        # extras: duckdb, kagglehub==1.0.3, 
 python -m corpus_datasets fetch ...          # same as the corpus-fetch command
 
 corpus-fetch <source> --dest <dir> [--revision <pin>] [--allow-unpinned] [--skip-oracle]
-corpus-test  <dir> [--skip-oracle]
+corpus-test  <dir> [--skip-oracle] [--sql2iceberg <checkout>]
 ```
 
 `<source>` is a local folder, `hf:<owner>/<name>` or `kaggle:<owner>/<name>`.
@@ -52,7 +52,7 @@ For every domain and case, for **all source dialects** (snowflake, postgres, ora
 
 ## What is not covered
 
-- **sql2iceberg's own Spark tests are not run by `corpus-test`.** They can only read the corpus inside the sql2iceberg checkout. The one-line change that would allow it is written in [`docs/requests-for-sql2iceberg.md`](docs/requests-for-sql2iceberg.md) and has not been applied or tested. `corpus-test` prints this on every run.
+- **sql2iceberg's own tests run only with `--sql2iceberg <checkout>`.** That runs `pytest tests/corpus` in the checkout with `SQL2ICEBERG_CORPUS_DIR` set to the corpus, so the converted-SQL checks use the fetched corpus. It needs a sql2iceberg that reads that variable (the change in [`docs/requests-for-sql2iceberg.md`](docs/requests-for-sql2iceberg.md); sql2iceberg 0.2.6 does not have it yet). The Spark tests are skipped, and reported as skipped, unless pyspark, Java and the Iceberg runtime jar are present; they have not been run by this tool yet. Without the flag, `corpus-test` runs offline checks only and says so on every run.
 - Converting `source.sql` is not checked here; only the corpus files and the independent oracle are.
 - Only format_version 1. Gated or private Hugging Face and Kaggle datasets are out of scope (they need a login).
 - Tested on Windows only. pyarrow needs `tzdata` there for time-zone columns (a dependency on Windows).
