@@ -213,3 +213,12 @@ def test_corpus_test_refuses_a_checkout_without_the_env_variable(corpus, tmp_pat
     co = _fake_checkout(tmp_path, supports_env=False)
     assert main_test([str(corpus), "--sql2iceberg", str(co)]) == 2
     assert "SQL2ICEBERG_CORPUS_DIR" in capsys.readouterr().err
+
+
+def test_fetch_and_test_work_with_relative_paths(corpus, tmp_path, monkeypatch, capsys):
+    co = _fake_checkout(tmp_path, supports_env=True)
+    monkeypatch.chdir(tmp_path)
+    assert main_fetch([str(corpus), "--dest", "out", "--allow-unpinned"]) == 0
+    assert (tmp_path / "out" / "fetch.json").is_file()
+    assert main_test(["out", "--sql2iceberg", "co"]) == 0
+    assert "1 passed" in capsys.readouterr().out and co.is_dir()

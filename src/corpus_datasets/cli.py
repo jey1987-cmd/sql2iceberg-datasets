@@ -44,6 +44,7 @@ def _fetch_parser() -> argparse.ArgumentParser:
 
 def main_fetch(argv: list[str] | None = None) -> int:
     args = _fetch_parser().parse_args(argv)
+    args.dest = args.dest.resolve()  # a relative --dest broke the manifest's relative_to
     try:
         adapter, name = get_adapter(args.source)
         result = adapter.fetch(name, args.dest, revision=args.revision, allow_unpinned=args.allow_unpinned)
@@ -96,6 +97,7 @@ def _test_parser() -> argparse.ArgumentParser:
 
 def _run_sql2iceberg_tests(checkout: Path, root: Path) -> int | None:
     """Run sql2iceberg's corpus tests on ``root``. Returns pytest's exit code, or None if they cannot run."""
+    checkout, root = checkout.resolve(), root.resolve()  # the tests run inside the checkout, so paths must not be relative
     lib = checkout / "tests" / "corpus" / "tools" / "corpus_lib.py"
     if not lib.is_file() or ENV_VAR not in lib.read_text(encoding="utf-8"):
         print(
