@@ -24,4 +24,4 @@ With the variable unset nothing changes. With it set, the existing tests would u
 
 **What `corpus-test` does until then.** Offline checks only: `format_version`, row counts and row-content checksums, the four files of each case folder, `case.yaml` consistency (all source dialects, strict xfail needs a reason) and a fresh DuckDB run of every `oracle.sql` against `expected.csv`. It says on every run that the Spark tests were not run.
 
-Tested on the branch: with the variable unset the corpus tests behave as before (256 passed, 6 xfailed, Spark tests skipped, Windows, no pyspark); with it pointing at a copy that has one case removed they see 63 cases instead of 64. The Spark tests have not been run with it.
+Tested on the branch: with the variable unset the corpus tests behave as before (256 passed, 6 xfailed, Spark tests skipped, Windows, no pyspark); with it pointing at a copy that has one case removed they see 63 cases instead of 64. The Spark tests also ran with it (WSL Ubuntu, Python 3.13, pyspark 4.1.4, Java 17, Iceberg 1.12.0 jar) on a fetched copy of the corpus: 410 passed, 45 xfailed, 0 skipped.

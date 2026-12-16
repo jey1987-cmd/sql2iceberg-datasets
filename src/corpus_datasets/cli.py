@@ -113,6 +113,8 @@ def _run_sql2iceberg_tests(checkout: Path, root: Path) -> int | None:
     done = subprocess.run(cmd, cwd=checkout, env=env, capture_output=True, text=True, check=False)  # noqa: S603
     lines = (done.stdout + done.stderr).strip().splitlines()
     print("\n".join(lines[-MAX_LINES:]))
+    if " skipped" in lines[-1] if lines else False:
+        print("note: the skipped tests above (for example Spark ones without pyspark, Java or the Iceberg jar) did not run.")
     return done.returncode
 
 
@@ -139,5 +141,4 @@ def main_test(argv: list[str] | None = None) -> int:
     code = _run_sql2iceberg_tests(args.sql2iceberg, root)
     if code is None:
         return 2
-    print("note: tests reported as skipped above (for example Spark ones without pyspark, Java or the Iceberg jar) did not run.")
     return 0 if code == 0 else 1
